@@ -1,0 +1,67 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Signierschlüssel aus den Secrets holen
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 und ANDROID_KEYSTORE_PASSWORD fehlen (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: mic
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK und Signatur prüfen
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          # Muss mit dem festen Mic-Schlüssel signiert sein, nie mit einem Debug-Schlüssel
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$APKSIGNER" verify --print-certs "$APK" | tee apk-signature.txt
+          grep -q "certificate SHA-256 digest: c3158ae6fb70f66e0917da84bd30297f089461b35ce5eaad9008de49a725850f" apk-signature.txt
+          cp "$APK" "Mic-1.0.${{ github.run_number }}.apk"
+          cp "$APK" Mic.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mic-apk
+          path: Mic-*.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Mic 1.0.${{ github.run_number }}
+          files: |
+            Mic-*.apk
+            Mic.apk
+          make_latest: true

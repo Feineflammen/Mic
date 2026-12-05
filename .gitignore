@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signierschlüssel nie ins Repo
+keystore/
+*.jks
+*.keystore
+keystore.properties
