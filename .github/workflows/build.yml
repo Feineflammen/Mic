@@ -23,6 +23,11 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Versionsnummer
+        # +10, weil das alte Repo (Mic-alt) schon bis 1.0.3 gezählt hat. Android installiert
+        # Updates nur mit höherer Nummer, sonst lässt sich die alte App nicht überschreiben.
+        run: echo "VERSION_CODE=$(( ${{ env.VERSION_CODE }} + 10 ))" >> "$GITHUB_ENV"
+
       - name: Signierschlüssel aus den Secrets holen
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -37,7 +42,6 @@ jobs:
 
       - name: Build
         env:
-          VERSION_CODE: ${{ github.run_number }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: mic
         run: gradle :app:assembleRelease --no-daemon --stacktrace
@@ -49,7 +53,7 @@ jobs:
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
           "$APKSIGNER" verify --print-certs "$APK" | tee apk-signature.txt
           grep -q "certificate SHA-256 digest: c3158ae6fb70f66e0917da84bd30297f089461b35ce5eaad9008de49a725850f" apk-signature.txt
-          cp "$APK" "Mic-1.0.${{ github.run_number }}.apk"
+          cp "$APK" "Mic-1.0.${{ env.VERSION_CODE }}.apk"
           cp "$APK" Mic.apk
 
       - uses: actions/upload-artifact@v4
@@ -59,8 +63,8 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Mic 1.0.${{ github.run_number }}
+          tag_name: v1.0.${{ env.VERSION_CODE }}
+          name: Mic 1.0.${{ env.VERSION_CODE }}
           files: |
             Mic-*.apk
             Mic.apk
