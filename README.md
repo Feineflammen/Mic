@@ -26,3 +26,7 @@ Der Schlüssel liegt nicht im Repo: Der Workflow holt ihn aus zwei Repository-Se
 Zertifikat SHA-256: `C3:15:8A:E6:FB:70:F6:6E:09:17:DA:84:BD:30:29:7F:08:94:61:B3:5C:E5:EA:AD:90:08:DE:49:A7:25:85:0F`.
 Der Workflow bricht ab, wenn eine APK mit einem anderen Schlüssel signiert ist. Lokale Builds ohne die Secrets
 werden mit dem Debug-Schlüssel signiert.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).
