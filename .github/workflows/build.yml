@@ -26,7 +26,7 @@ jobs:
       - name: Versionsnummer
         # +10, weil das alte Repo (Mic-alt) schon bis 1.0.3 gezählt hat. Android installiert
         # Updates nur mit höherer Nummer, sonst lässt sich die alte App nicht überschreiben.
-        run: echo "VERSION_CODE=$(( ${{ env.VERSION_CODE }} + 10 ))" >> "$GITHUB_ENV"
+        run: echo "VERSION_CODE=$(( ${{ github.run_number }} + 10 ))" >> "$GITHUB_ENV"
 
       - name: Signierschlüssel aus den Secrets holen
         env:
